@@ -24,12 +24,14 @@ const S = {
   undo: [],
   lastErased: null,
   brushSize: 24,
-  style: { family: 'Noto Sans Arabic', size: 28, color: '#151515', bold: false, align: 'right' },
+  style: { family: 'Scheherazade New', size: 28, color: '#151515', bold: false, align: 'right' },
   dpr: Math.min(2, window.devicePixelRatio || 1),
   zoomed: false,
 };
 
-const FONTS = ['Noto Sans Arabic', 'Noto Naskh Arabic', 'Noto Kufi Arabic', 'Aref Ruqaa', 'Noto Sans'];
+// every family is SIL OFL 1.1, bundled locally; regular + bold are registered
+// as two faces so the bold button really changes the drawn text
+const FONTS = ['Scheherazade New', 'Noto Sans Arabic', 'Noto Sans'];
 
 /* ---------- text size: image pixels, but judged by what the eye sees ---------- */
 // a new text smaller than this on screen reads as a faint or "transparent" line
@@ -74,16 +76,21 @@ function busy(on, text = 'جاري المعالجة…') {
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 
 async function loadFonts() {
+  // [family, regular file, bold file] — the bold file is optional
   const list = [
-    ['Noto Sans Arabic', 'fonts/NotoSansArabic.ttf'],
-    ['Noto Naskh Arabic', 'fonts/NotoNaskhArabic.ttf'],
-    ['Noto Kufi Arabic', 'fonts/NotoKufiArabic.ttf'],
-    ['Aref Ruqaa', 'fonts/ArefRuqaa.ttf'],
-    ['Noto Sans', 'fonts/NotoSans.ttf'],
+    ['Scheherazade New', 'fonts/ScheherazadeNew-Regular.woff2', 'fonts/ScheherazadeNew-Bold.woff2'],
+    ['Noto Sans Arabic', 'fonts/NotoSansArabic.ttf', null],
+    ['Noto Sans', 'fonts/NotoSans.ttf', null],
   ];
-  await Promise.all(list.map(async ([name, url]) => {
-    try { const f = new FontFace(name, `url(${url})`); await f.load(); document.fonts.add(f); }
-    catch (e) { console.warn('font failed', name, e); }
+  await Promise.all(list.map(async ([name, url, bold]) => {
+    const faces = [[url, '400'], [bold, '700']].filter(([u]) => u);
+    await Promise.all(faces.map(async ([u, weight]) => {
+      try {
+        const f = new FontFace(name, `url(${u})`, { weight, style: 'normal' });
+        await f.load();
+        document.fonts.add(f);
+      } catch (e) { console.warn('font failed', name, weight, e); }
+    }));
   }));
 }
 
@@ -1083,18 +1090,36 @@ function wire() {
     render();
   };
 
-  $('#askYes').onclick = () => {
-    S.matchStyle = true;
-    if (S.lastErased && S.lastErased.rect) S.boundRect = { ...S.lastErased.rect };
+  // both answers put a text object in the erased space, selected and ready to
+  // type into: the only difference is whether it copies the erased line's style
+  function startTextInErased(match) {
+    const e = S.lastErased;
+    S.matchStyle = !!match;
     $('#askMatch').classList.add('hidden');
     setTool('text');
-    toast('تمام — اكتب في المكان اللي مسحته وهياخد نفس الحجم واللون');
-  };
-  $('#askNo').onclick = () => {
-    S.matchStyle = false;
-    $('#askMatch').classList.add('hidden');
-    setTool('text');
-  };
+    if (!e || !e.rect) { toast('دوس على المكان اللي عايز تكتب فيه'); return; }
+    const ix = e.rect.x + e.rect.w;
+    const iy = e.baselineY || Math.round(e.rect.y + e.rect.h * 0.82);
+    addTextAt(ix, iy);            // addTextAt picks the style from S.matchStyle
+    const t = S.sel;
+    if (!t) { toast('دوس على المكان اللي عايز تكتب فيه'); return; }
+    if (!match) {
+      t.size = Math.max(S.style.size || 0, defaultTextSize());
+      t.color = S.style.color;
+      t.bold = S.style.bold;
+      t.outline = 0;
+      t.x = ix; t.y = iy;
+    }
+    ensureReadable(t, false);
+    S.style.size = t.size;
+    syncTextPanel();
+    render();
+    const inp = $('#txtInput');
+    if (inp) { try { inp.focus(); } catch (err) { /* the keyboard is optional */ } }
+    toast(match ? 'اكتب — هياخد نفس المقاس واللون' : 'اكتب — بمقاس من الصورة');
+  }
+  $('#askYes').onclick = () => startTextInErased(true);
+  $('#askNo').onclick = () => startTextInErased(false);
 
   $('#btnExport').onclick = () => {
     const box = document.createElement('div');

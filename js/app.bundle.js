@@ -1142,6 +1142,159 @@
     }
     return { extra, count };
   }
+  function patchFill(src, dst, w, h, mask, opts = {}, restOut = null) {
+    var _a;
+    const P = opts.patch || 7, R = P >> 1;
+    const SEARCH = opts.search || 40;
+    const ITERS = opts.iters || 4;
+    const known = new Uint8Array(w * h);
+    let missingCount = 0;
+    for (let i = 0; i < known.length; i++) {
+      known[i] = mask[i] ? 0 : 1;
+      if (mask[i]) missingCount++;
+    }
+    if (!missingCount) {
+      if (restOut) restOut.fill(0);
+      return 0;
+    }
+    const px = new Int32Array(missingCount), py = new Int32Array(missingCount);
+    let k = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mask[y * w + x]) {
+      px[k] = x;
+      py[k] = y;
+      k++;
+    }
+    const n = k;
+    const ox = new Int32Array(n), oy = new Int32Array(n);
+    const offGrid = new Int32Array(w * h * 2);
+    const rand = mulberry32(opts.seed || 11);
+    for (let i = 0; i < n; i++) {
+      let bestD = Infinity, bx = 0, by = 0;
+      for (let t = 0; t < 12; t++) {
+        const dx = Math.round((rand() * 2 - 1) * SEARCH), dy = Math.round((rand() * 2 - 1) * SEARCH);
+        const sx = px[i] + dx, sy = py[i] + dy;
+        if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+        if (!known[sy * w + sx]) continue;
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          bestD = d;
+          bx = dx;
+          by = dy;
+        }
+      }
+      ox[i] = bx;
+      oy[i] = by;
+    }
+    const scoreAt = (x, y, dx, dy) => {
+      const sx0 = x + dx - R, sy0 = y + dy - R;
+      if (sx0 < 0 || sy0 < 0 || sx0 + P > w || sy0 + P > h) return Infinity;
+      let ssd = 0, cnt = 0;
+      for (let j = 0; j < P; j++) {
+        const ty = y - R + j, sy = sy0 + j;
+        for (let i2 = 0; i2 < P; i2++) {
+          const tx = x - R + i2, sx = sx0 + i2;
+          if (!known[ty * w + tx]) continue;
+          const si = sy * w + sx;
+          if (!known[si]) return Infinity;
+          const a2 = (ty * w + tx) * 4, b = si * 4;
+          const dr = dst[a2] - src[b], dg = dst[a2 + 1] - src[b + 1], db = dst[a2 + 2] - src[b + 2];
+          ssd += dr * dr + dg * dg + db * db;
+          cnt++;
+        }
+      }
+      return cnt ? ssd / cnt : Infinity;
+    };
+    const acc = new Float32Array(w * h * 3);
+    const wsum = new Float32Array(w * h);
+    for (let it = 0; it < ITERS; it++) {
+      const forward = it % 2 === 0;
+      const rad = Math.max(4, Math.round(SEARCH * Math.pow(0.5, it)));
+      for (let idx = 0; idx < n; idx++) {
+        const i = forward ? idx : n - 1 - idx;
+        const x = px[i], y = py[i];
+        let bestDx = ox[i], bestDy = oy[i], best = scoreAt(x, y, bestDx, bestDy);
+        for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx;
+          if (!mask[j]) continue;
+          const gdx = offGrid[j * 2], gdy = offGrid[j * 2 + 1];
+          if (gdx === 0 && gdy === 0) continue;
+          const d = scoreAt(x, y, gdx, gdy);
+          if (d < best) {
+            best = d;
+            bestDx = gdx;
+            bestDy = gdy;
+          }
+        }
+        for (let t = 0; t < 6; t++) {
+          const dx = bestDx + Math.round((rand() * 2 - 1) * rad), dy = bestDy + Math.round((rand() * 2 - 1) * rad);
+          const d = scoreAt(x, y, dx, dy);
+          if (d < best) {
+            best = d;
+            bestDx = dx;
+            bestDy = dy;
+          }
+        }
+        ox[i] = bestDx;
+        oy[i] = bestDy;
+        offGrid[x * 2 + y * w * 2] = bestDx;
+        offGrid[x * 2 + 1 + y * w * 2] = bestDy;
+      }
+      acc.fill(0);
+      wsum.fill(0);
+      for (let i = 0; i < n; i++) {
+        const x = px[i], y = py[i], dx = ox[i], dy = oy[i];
+        for (let j = 0; j < P; j++) {
+          const ty = y - R + j, sy = y + dy - R + j;
+          if (ty < 0 || ty >= h || sy < 0 || sy >= h) continue;
+          for (let i2 = 0; i2 < P; i2++) {
+            const tx = x - R + i2, sx = x + dx - R + i2;
+            if (tx < 0 || tx >= w || sx < 0 || sx >= w) continue;
+            const ti = ty * w + tx;
+            if (!mask[ti]) continue;
+            const si = sy * w + sx;
+            if (!known[si]) continue;
+            const a2 = ti * 3, b = si * 4;
+            acc[a2] += src[b];
+            acc[a2 + 1] += src[b + 1];
+            acc[a2 + 2] += src[b + 2];
+            wsum[ti] += 1;
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        const ti = py[i] * w + px[i];
+        if (!wsum[ti]) continue;
+        const a2 = ti * 3, o = ti * 4, s = wsum[ti];
+        dst[o] = acc[a2] / s;
+        dst[o + 1] = acc[a2 + 1] / s;
+        dst[o + 2] = acc[a2 + 2] / s;
+      }
+    }
+    const a = (_a = opts.detail) != null ? _a : 0.65;
+    for (let i = 0; i < n; i++) {
+      const x = px[i], y = py[i];
+      const ti = y * w + x;
+      if (!wsum[ti]) continue;
+      const sx = x + ox[i], sy = y + oy[i];
+      if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
+      const si = sy * w + sx;
+      if (!known[si]) continue;
+      const o = ti * 4, b = si * 4;
+      dst[o] = dst[o] * (1 - a) + src[b] * a;
+      dst[o + 1] = dst[o + 1] * (1 - a) + src[b + 1] * a;
+      dst[o + 2] = dst[o + 2] * (1 - a) + src[b + 2] * a;
+    }
+    let rest = 0;
+    if (restOut) for (let i = 0; i < n; i++) {
+      const ti = py[i] * w + px[i];
+      if (!wsum[ti]) {
+        restOut[ti] = 1;
+        rest++;
+      }
+    }
+    return rest;
+  }
   function removeText(img, mask, opts = {}) {
     var _a, _b, _c, _d;
     const { w, h, data: src } = img;
@@ -1153,9 +1306,17 @@
     const ink = opts.ink || sauvola2(g, w, h, Math.max(15, Math.round(Math.min(w, h) / 60) * 2 + 1), 0.18);
     const rules = opts.rules || detectRules2(ink, w, h, Math.max(30, Math.round(w * 0.06)));
     const maxGap = opts.maxGap || Math.max(60, Math.round(Math.min(w, h) * 0.18));
-    const resolved = directionalFill(src, dst, w, h, m, maxGap);
-    floodFill(src, dst, w, h, m, resolved);
-    smoothMasked(dst, w, h, m, (_a = opts.smoothIters) != null ? _a : 2, (_b = opts.smooth) != null ? _b : 0.55);
+    if (opts.engine === "classic") {
+      const resolved = directionalFill(src, dst, w, h, m, maxGap);
+      floodFill(src, dst, w, h, m, resolved);
+      smoothMasked(dst, w, h, m, (_a = opts.smoothIters) != null ? _a : 2, (_b = opts.smooth) != null ? _b : 0.55);
+    } else {
+      const rest = new Uint8Array(w * h);
+      patchFill(src, dst, w, h, m, { patch: opts.patch || 9, search: opts.search || 64 }, rest);
+      const resolved2 = directionalFill(src, dst, w, h, rest, maxGap);
+      floodFill(src, dst, w, h, rest, resolved2);
+      smoothMasked(dst, w, h, rest, 1, 0.3);
+    }
     repairRules(src, dst, w, h, m, rules, opts.ruleReach || 40);
     const zone = dilate2(m, w, h, 3);
     for (let pass = 0; pass < ((_c = opts.ghostPasses) != null ? _c : 3); pass++) {
@@ -1169,7 +1330,7 @@
       repairRules(src, dst, w, h, extra, rules, opts.ruleReach || 40);
       m.set(m2);
     }
-    addGrain(src, dst, w, h, m, 7);
+    if (opts.engine === "classic") addGrain(src, dst, w, h, m, 7);
     return dst;
   }
 
@@ -1262,7 +1423,7 @@ ${xrefPos}
     undo: [],
     lastErased: null,
     brushSize: 24,
-    style: { family: "Noto Sans Arabic", size: 28, color: "#151515", bold: false, align: "right" },
+    style: { family: "Scheherazade New", size: 28, color: "#151515", bold: false, align: "right" },
     dpr: Math.min(2, window.devicePixelRatio || 1),
     zoomed: false
   };
@@ -1299,20 +1460,21 @@ ${xrefPos}
   var nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   async function loadFonts() {
     const list = [
-      ["Noto Sans Arabic", "fonts/NotoSansArabic.ttf"],
-      ["Noto Naskh Arabic", "fonts/NotoNaskhArabic.ttf"],
-      ["Noto Kufi Arabic", "fonts/NotoKufiArabic.ttf"],
-      ["Aref Ruqaa", "fonts/ArefRuqaa.ttf"],
-      ["Noto Sans", "fonts/NotoSans.ttf"]
+      ["Scheherazade New", "fonts/ScheherazadeNew-Regular.woff2", "fonts/ScheherazadeNew-Bold.woff2"],
+      ["Noto Sans Arabic", "fonts/NotoSansArabic.ttf", null],
+      ["Noto Sans", "fonts/NotoSans.ttf", null]
     ];
-    await Promise.all(list.map(async ([name, url]) => {
-      try {
-        const f = new FontFace(name, `url(${url})`);
-        await f.load();
-        document.fonts.add(f);
-      } catch (e) {
-        console.warn("font failed", name, e);
-      }
+    await Promise.all(list.map(async ([name, url, bold]) => {
+      const faces = [[url, "400"], [bold, "700"]].filter(([u]) => u);
+      await Promise.all(faces.map(async ([u, weight]) => {
+        try {
+          const f = new FontFace(name, `url(${u})`, { weight, style: "normal" });
+          await f.load();
+          document.fonts.add(f);
+        } catch (e) {
+          console.warn("font failed", name, weight, e);
+        }
+      }));
     }));
   }
   function imageToCanvas(img) {
@@ -2369,18 +2531,46 @@ ${xrefPos}
       $("#fontSizeVal").textContent = shown;
       render();
     };
-    $("#askYes").onclick = () => {
-      S.matchStyle = true;
-      if (S.lastErased && S.lastErased.rect) S.boundRect = __spreadValues({}, S.lastErased.rect);
+    function startTextInErased(match) {
+      const e = S.lastErased;
+      S.matchStyle = !!match;
       $("#askMatch").classList.add("hidden");
       setTool("text");
-      toast("\u062A\u0645\u0627\u0645 \u2014 \u0627\u0643\u062A\u0628 \u0641\u064A \u0627\u0644\u0645\u0643\u0627\u0646 \u0627\u0644\u0644\u064A \u0645\u0633\u062D\u062A\u0647 \u0648\u0647\u064A\u0627\u062E\u062F \u0646\u0641\u0633 \u0627\u0644\u062D\u062C\u0645 \u0648\u0627\u0644\u0644\u0648\u0646");
-    };
-    $("#askNo").onclick = () => {
-      S.matchStyle = false;
-      $("#askMatch").classList.add("hidden");
-      setTool("text");
-    };
+      if (!e || !e.rect) {
+        toast("\u062F\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0645\u0643\u0627\u0646 \u0627\u0644\u0644\u064A \u0639\u0627\u064A\u0632 \u062A\u0643\u062A\u0628 \u0641\u064A\u0647");
+        return;
+      }
+      const ix = e.rect.x + e.rect.w;
+      const iy = e.baselineY || Math.round(e.rect.y + e.rect.h * 0.82);
+      addTextAt(ix, iy);
+      const t = S.sel;
+      if (!t) {
+        toast("\u062F\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0645\u0643\u0627\u0646 \u0627\u0644\u0644\u064A \u0639\u0627\u064A\u0632 \u062A\u0643\u062A\u0628 \u0641\u064A\u0647");
+        return;
+      }
+      if (!match) {
+        t.size = Math.max(S.style.size || 0, defaultTextSize());
+        t.color = S.style.color;
+        t.bold = S.style.bold;
+        t.outline = 0;
+        t.x = ix;
+        t.y = iy;
+      }
+      ensureReadable(t, false);
+      S.style.size = t.size;
+      syncTextPanel();
+      render();
+      const inp = $("#txtInput");
+      if (inp) {
+        try {
+          inp.focus();
+        } catch (err) {
+        }
+      }
+      toast(match ? "\u0627\u0643\u062A\u0628 \u2014 \u0647\u064A\u0627\u062E\u062F \u0646\u0641\u0633 \u0627\u0644\u0645\u0642\u0627\u0633 \u0648\u0627\u0644\u0644\u0648\u0646" : "\u0627\u0643\u062A\u0628 \u2014 \u0628\u0645\u0642\u0627\u0633 \u0645\u0646 \u0627\u0644\u0635\u0648\u0631\u0629");
+    }
+    $("#askYes").onclick = () => startTextInErased(true);
+    $("#askNo").onclick = () => startTextInErased(false);
     $("#btnExport").onclick = () => {
       const box = document.createElement("div");
       box.className = "toast";
