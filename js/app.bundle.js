@@ -1829,13 +1829,11 @@ ${xrefPos}
     if (target.weight) t.bold = target.weight === "bold";
     const inkH = target.ink ? target.ink.inkH : target.h || 20;
     const strokeTarget = target.strokePx || 0;
-    let bodyTarget = target.ink && target.ink.medCompH || target.bodyH || 0;
-    if (!bodyTarget || bodyTarget < inkH * 0.3) bodyTarget = Math.round(inkH * 0.55);
     const probe = __spreadProps(__spreadValues({}, t), { size: 40, outline: 0 });
     const pm = measureTextInk(probe);
-    const ratio = pm && pm.medCompH ? pm.medCompH / 40 : 0.5;
-    let size = Math.round(bodyTarget / Math.max(0.2, ratio));
-    size = Math.max(Math.round(inkH * 0.45), Math.min(Math.round(inkH * 1.5), size));
+    const probeInk = pm && pm.inkH ? pm.inkH : 40;
+    let size = Math.round(40 * inkH / probeInk);
+    size = Math.max(Math.round(inkH * 0.45), Math.min(Math.round(inkH * 2.2), size));
     let outline = 0;
     for (let it = 0; it < 3 && strokeTarget > 0; it++) {
       const m2 = measureTextInk(__spreadProps(__spreadValues({}, t), { size, outline }));
