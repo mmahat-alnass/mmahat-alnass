@@ -1,0 +1,10 @@
+{
+  "name": "ممحاة النص",
+  "short_name": "ممحاة النص",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#101418",
+  "dir": "rtl",
+  "lang": "ar"
+}

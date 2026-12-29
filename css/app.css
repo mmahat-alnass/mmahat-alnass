@@ -1,0 +1,87 @@
+:root {
+  --bg: #0d1117;
+  --panel: #151b23;
+  --panel2: #1d2530;
+  --line: #2a3441;
+  --text: #e8eef6;
+  --dim: #93a1b1;
+  --accent: #2f9e6b;
+  --accent2: #3ecf8e;
+  --danger: #d9534f;
+  --radius: 14px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  overscroll-behavior: none;
+}
+#app { display: flex; flex-direction: column; height: 100dvh; }
+
+.topbar {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+  padding-top: max(10px, env(safe-area-inset-top));
+}
+.title { flex: 1; font-weight: 700; font-size: 16px; display: flex; flex-direction: column; }
+.fname { font-weight: 400; font-size: 11px; color: var(--dim); max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon-btn, .primary-btn, .big-btn, .ghost-btn, .small-btn {
+  font-family: inherit; border: 0; border-radius: 10px; cursor: pointer; font-size: 14px;
+}
+.icon-btn { width: 38px; height: 38px; background: var(--panel2); color: var(--text); font-size: 20px; }
+.primary-btn { background: var(--accent); color: #fff; padding: 9px 16px; font-weight: 700; }
+.primary-btn:disabled { opacity: .45; }
+.big-btn { background: var(--accent); color: #fff; padding: 14px 18px; font-size: 16px; font-weight: 700; width: 100%; margin-top: 14px; }
+.ghost-btn { background: transparent; color: var(--accent2); padding: 12px; width: 100%; margin-top: 8px; border: 1px solid var(--line); }
+.small-btn { background: var(--panel2); color: var(--text); padding: 8px 12px; white-space: nowrap; }
+.small-btn.danger { background: var(--danger); color: #fff; }
+.small-btn.primary { background: var(--accent); color: #fff; }
+
+#stage { position: relative; flex: 1; overflow: hidden; background: #0a0d11; touch-action: none; }
+#view { display: block; width: 100%; height: 100%; touch-action: none; }
+
+.empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(180deg, #0d1117 0%, #111820 100%); overflow-y: auto; }
+.empty-card { max-width: 460px; text-align: center; }
+.empty-card h1 { font-size: 20px; margin: 0 0 10px; }
+.empty-card p { color: var(--dim); font-size: 14px; line-height: 1.7; margin: 0; }
+.empty-card .hint { font-size: 12px; margin-top: 14px; color: #6b7887; }
+
+.busy { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; justify-content: center; background: rgba(8, 11, 15, .72); font-size: 14px; }
+.spinner { width: 34px; height: 34px; border: 3px solid #2b3542; border-top-color: var(--accent2); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(120px + env(safe-area-inset-bottom) + var(--kb, 0px)); background: #16202b; color: #e8eef6; border: 1px solid #2a3441; border-radius: 12px; padding: 10px 14px; font-size: 13px; max-width: 86vw; text-align: center; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+
+.panel { background: var(--panel); border-top: 1px solid var(--line); padding: 10px 12px; position: relative; z-index: 5; }
+/* the phone keyboard covers the bottom of the screen; --kb is set from
+   visualViewport so the text panel rides above it instead of hiding */
+/* the text panel floats above the keyboard instead of squeezing the canvas:
+   squeezing it collapsed the stage to a few pixels and the screen went black */
+#panelText { position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom) + var(--kb, 0px)); z-index: 20; box-shadow: 0 -8px 24px rgba(0,0,0,.35); transition: bottom .12s ease-out; }
+#stage { min-height: 120px; }
+.ask { position: absolute; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 64px + var(--kb, 0px)); background: #16202b; border: 1px solid var(--accent2); border-radius: 14px; padding: 12px 14px; z-index: 30; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+.ask p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+.ask-row { display: flex; gap: 8px; }
+.panel-col { display: flex; flex-direction: column; gap: 8px; }
+.panel-row { display: flex; align-items: center; gap: 8px; }
+.panel-row.wrap { flex-wrap: wrap; }
+.info { flex: 1; font-size: 12px; color: var(--dim); }
+.slider-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); flex: 1; }
+.slider-wrap input { flex: 1; accent-color: var(--accent2); }
+#txtInput { width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-family: inherit; font-size: 15px; resize: none; }
+select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-family: inherit; font-size: 13px; }
+.chk { font-size: 12px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
+.colors { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #2a3441; cursor: pointer; }
+.swatch.on { border-color: #fff; transform: scale(1.1); }
+
+.ver { font-size: 10px; color: var(--dim); background: #1d2733; border-radius: 6px; padding: 1px 5px; margin-inline-start: 6px; vertical-align: middle; }
+.small-btn:disabled { opacity: .4; }
+.toolbar { display: flex; background: var(--panel); border-top: 1px solid var(--line); padding-bottom: calc(env(safe-area-inset-bottom) + 54px); }
+.tool { flex: 1; background: transparent; border: 0; color: var(--dim); font-family: inherit; font-size: 11px; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.tool .ico { font-size: 19px; }
+.tool.on { color: var(--accent2); }
+.tool:disabled { opacity: .4; }
+.diag { position: absolute; left: 8px; bottom: 6px; font-size: 10px; color: #7f8ea3; background: rgba(10,13,17,.65); padding: 2px 6px; border-radius: 6px; pointer-events: none; direction: rtl; }
+.hidden { display: none !important; }

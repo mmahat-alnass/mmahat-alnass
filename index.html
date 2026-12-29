@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
+<meta name="theme-color" content="#101418">
+<title>ممحاة النص — امسح نص واكتب مكانه على أي صورة</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23101418%22/%3E%3Cpath d=%22M9 20l9-9 4 4-9 9H9z%22 fill=%22%233ecf8e%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/app.css?v=20">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button id="btnNew" class="icon-btn" title="صورة جديدة">＋</button>
+    <div class="title">ممحاة النص <span class="ver">v21</span><span id="fileName" class="fname"></span></div>
+    <button id="btnOrig" class="icon-btn" title="شوف الأصل" disabled>👁</button>
+    <button id="btnExport" class="primary-btn" disabled>تصدير</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+
+    <div id="diag" class="diag"></div>
+
+    <div id="empty" class="empty">
+      <div class="empty-card">
+        <h1>امسح نص من أي ورقة واكتب مكانه</h1>
+        <p>صوّر الورقة أو اختار صورة من الموبايل. اكتشف النص ودوس على أي كلمة تمسحها، أو ظبّط المساحة بإيدك، وبعدين اكتب النص الجديد بنفس لون الحبر وسُمكه — من غير ما الورق أو الخطوط اللي تحته تبوظ.</p>
+        <button id="btnModeDetect" class="big-btn">اكتشف النص تلقائي</button>
+        <button id="btnModeText" class="big-btn alt">اكتب نص</button>
+        <button id="btnDemo" class="ghost-btn">جرّب على نموذج</button>
+        <p class="hint">الصورة تتعالج على تليفونك، مفيش رفع لأي سيرفر.</p>
+      </div>
+    </div>
+
+    <div id="busy" class="busy hidden"><div class="spinner"></div><span id="busyText">جاري المعالجة…</span></div>
+    <div id="toast" class="toast hidden"></div>
+    <div id="askMatch" class="ask hidden">
+      <p>تحب تكتب النص الجديد بنفس الخط والحجم والغمقان اللي مسحتهم؟</p>
+      <div class="ask-row">
+        <button id="askYes" class="small-btn primary">آه، نفس الستايل</button>
+        <button id="askNo" class="small-btn">لأ، بإعداداتي</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="panelDetect" class="panel hidden">
+    <div class="panel-row">
+      <span id="detectInfo" class="info">دوس على «كشف النص» وبعدها دوس على أي كلمة تمسحها</span>
+      <button id="btnEraseSel" class="small-btn danger">امسح المساحة</button>
+      <button id="btnEraseAll" class="small-btn">امسح الكل</button>
+      <button id="btnDetectOff" class="small-btn">إلغاء</button>
+    </div>
+  </div>
+
+  <div id="panelText" class="panel hidden">
+    <div class="panel-col">
+      <textarea id="txtInput" rows="1" placeholder="اكتب النص الجديد…" dir="auto"></textarea>
+      <div class="panel-row wrap">
+        <select id="fontSel">
+          <option value="Noto Sans Arabic">Noto Sans Arabic — مطبوع عادي</option>
+          <option value="Noto Naskh Arabic">Noto Naskh Arabic — مطبوع بخط نسخ</option>
+          <option value="Noto Kufi Arabic">Noto Kufi Arabic — كوفي</option>
+          <option value="Aref Ruqaa">Aref Ruqaa — قريب من اليد</option>
+          <option value="Noto Sans">Noto Sans — لاتيني</option>
+        </select>
+        <label class="slider-wrap">الحجم على الشاشة <input id="fontSize" type="range" min="6" max="240" value="14"><span id="fontSizeVal">14</span></label>
+        <label class="chk"><input id="boldChk" type="checkbox"> عريض</label>
+      </div>
+      <div class="panel-row">
+        <div id="colors" class="colors"></div>
+        <button id="btnMatch" class="small-btn" title="ياخد حجم ولون السطر اللي اتمسح">مطابقة السطر</button>
+        <button id="btnDelText" class="small-btn">امسح النص المكتوب</button>
+        <button id="btnDoneText" class="small-btn primary">تم</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="toolbar" id="toolbar">
+    <button data-tool="detect" class="tool"><span class="ico">🔍</span><span>كشف النص</span></button>
+    <button data-tool="text" class="tool"><span class="ico">✍️</span><span>كتابة</span></button>
+    <button id="btnUndo" class="tool"><span class="ico">↩️</span><span>تراجع</span></button>
+    <button id="btnZoom" class="tool"><span class="ico">🔎</span><span>تكبير</span></button>
+  </nav>
+
+  <input id="fileInput" type="file" accept="image/*" hidden>
+</div>
+
+<script>
+window.addEventListener('error', function (e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;background:#7a1f1f;color:#fff;padding:10px;border-radius:10px;font:13px/1.5 system-ui;z-index:9999;direction:rtl';
+  d.textContent = 'مشكلة في التحميل: ' + (e.message || 'خطأ غير معروف');
+  document.body.appendChild(d);
+});
+</script>
+<script src="js/app.bundle.js?v=21"></script>
+</body>
+</html>
