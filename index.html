@@ -13,7 +13,7 @@
 <div id="app">
   <header class="topbar">
     <button id="btnNew" class="icon-btn" title="صورة جديدة">＋</button>
-    <div class="title">ممحاة النص <span class="ver">v22</span><span id="fileName" class="fname"></span></div>
+    <div class="title">ممحاة النص <span class="ver">v24</span><span id="fileName" class="fname"></span></div>
     <button id="btnOrig" class="icon-btn" title="شوف الأصل" disabled>👁</button>
     <button id="btnExport" class="primary-btn" disabled>تصدير</button>
   </header>
@@ -59,11 +59,9 @@
       <textarea id="txtInput" rows="1" placeholder="اكتب النص الجديد…" dir="auto"></textarea>
       <div class="panel-row wrap">
         <select id="fontSel">
-          <option value="Noto Sans Arabic">Noto Sans Arabic — مطبوع عادي</option>
-          <option value="Noto Naskh Arabic">Noto Naskh Arabic — مطبوع بخط نسخ</option>
-          <option value="Noto Kufi Arabic">Noto Kufi Arabic — كوفي</option>
-          <option value="Aref Ruqaa">Aref Ruqaa — قريب من اليد</option>
-          <option value="Noto Sans">Noto Sans — لاتيني</option>
+          <option value="Scheherazade New">شهرزاد الجديد</option>
+          <option value="Noto Sans Arabic">نوتو سانس عربي — احتياطي</option>
+          <option value="Noto Sans">نوتو سانس — لاتيني</option>
         </select>
         <label class="slider-wrap">الحجم على الشاشة <input id="fontSize" type="range" min="6" max="240" value="14"><span id="fontSizeVal">14</span></label>
         <label class="chk"><input id="boldChk" type="checkbox"> عريض</label>
@@ -95,6 +93,6 @@ window.addEventListener('error', function (e) {
   document.body.appendChild(d);
 });
 </script>
-<script src="js/app.bundle.js?v=22"></script>
+<script src="js/app.bundle.js?v=24"></script>
 </body>
 </html>
