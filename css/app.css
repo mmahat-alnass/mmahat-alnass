@@ -1,5 +1,5 @@
 :root {
-  --bg: #0d1117;
+  --bg: #05080b;
   --panel: #151b23;
   --panel2: #1d2530;
   --line: #2a3441;
@@ -11,17 +11,18 @@
   --radius: 14px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+html, body { margin: 0; height: 100%; overscroll-behavior: none; }
 body {
   background: var(--bg); color: var(--text);
   font-family: "Noto Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   overscroll-behavior: none;
 }
-#app { display: flex; flex-direction: column; height: 100dvh; }
+#app { display: flex; flex-direction: column; height: 100dvh; position: relative; z-index: 1; }
 
 .topbar {
   display: flex; align-items: center; gap: 8px; padding: 10px 12px;
-  background: var(--panel); border-bottom: 1px solid var(--line);
+  background: rgba(5, 8, 11, .88); border-bottom: 1px solid rgba(62, 207, 142, .35);
+  box-shadow: 0 1px 0 rgba(62, 207, 142, .18);
   padding-top: max(10px, env(safe-area-inset-top));
 }
 .title { flex: 1; font-weight: 700; font-size: 16px; display: flex; flex-direction: column; }
@@ -38,10 +39,10 @@ body {
 .small-btn.danger { background: var(--danger); color: #fff; }
 .small-btn.primary { background: var(--accent); color: #fff; }
 
-#stage { position: relative; flex: 1; overflow: hidden; background: #0a0d11; touch-action: none; }
+#stage { position: relative; flex: 1; overflow: hidden; background: transparent; touch-action: none; }
 #view { display: block; width: 100%; height: 100%; touch-action: none; }
 
-.empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(180deg, #0d1117 0%, #111820 100%); overflow-y: auto; }
+.empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(5, 8, 11, .82); overflow-y: auto; }
 .empty-card { max-width: 460px; text-align: center; }
 .empty-card h1 { font-size: 20px; margin: 0 0 10px; }
 .empty-card p { color: var(--dim); font-size: 14px; line-height: 1.7; margin: 0; }
@@ -85,3 +86,37 @@ select { background: var(--panel2); color: var(--text); border: 1px solid var(--
 .tool:disabled { opacity: .4; }
 .diag { position: absolute; left: 8px; bottom: 6px; font-size: 10px; color: #7f8ea3; background: rgba(10,13,17,.65); padding: 2px 6px; border-radius: 6px; pointer-events: none; direction: rtl; }
 .hidden { display: none !important; }
+
+/* ---------- HUD: static cyber shell, CSS only, no animation, no filters ---- */
+.hud { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.hud-grid {
+  position: absolute; inset: 0;
+  background-image:
+    repeating-linear-gradient(to right, rgba(0, 229, 255, .05) 0 1px, rgba(0, 0, 0, 0) 1px 48px),
+    repeating-linear-gradient(to bottom, rgba(0, 229, 255, .05) 0 1px, rgba(0, 0, 0, 0) 1px 48px);
+}
+.hud-scan {
+  position: absolute; inset: 0;
+  background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .015) 0 1px, rgba(0, 0, 0, 0) 1px 4px);
+}
+.hud-ruler { position: absolute; }
+/* left edge: 1px ticks, 6px long, every 24px */
+.hud-ruler-l {
+  left: 0; top: 0; bottom: 0; width: 6px;
+  background-image: repeating-linear-gradient(to bottom, rgba(255, 255, 255, .06) 0 1px, rgba(0, 0, 0, 0) 1px 24px);
+}
+/* bottom edge: 1px ticks, 6px tall, every 24px */
+.hud-ruler-b {
+  left: 0; right: 0; bottom: 0; height: 6px;
+  background-image: repeating-linear-gradient(to right, rgba(255, 255, 255, .06) 0 1px, rgba(0, 0, 0, 0) 1px 24px);
+}
+.hud-corner { position: absolute; width: 20px; height: 20px; }
+.hud-corner.tl { top: 8px; left: 8px; border-top: 1px solid rgba(62, 207, 142, .45); border-left: 1px solid rgba(62, 207, 142, .45); }
+.hud-corner.tr { top: 8px; right: 8px; border-top: 1px solid rgba(62, 207, 142, .45); border-right: 1px solid rgba(62, 207, 142, .45); }
+.hud-corner.br { bottom: 8px; right: 8px; border-bottom: 1px solid rgba(62, 207, 142, .45); border-right: 1px solid rgba(62, 207, 142, .45); }
+.hud-corner.bl { bottom: 8px; left: 8px; border-bottom: 1px solid rgba(255, 42, 85, .5); border-left: 1px solid rgba(255, 42, 85, .5); }
+.hud-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(120% 95% at 50% 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .32) 100%);
+}
+.telemetry { font-weight: 400; font-size: 11px; color: rgba(62, 207, 142, .78); letter-spacing: .2px; direction: rtl; }
