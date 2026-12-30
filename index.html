@@ -7,13 +7,21 @@
 <title>ممحاة النص — امسح نص واكتب مكانه على أي صورة</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%23101418%22/%3E%3Cpath d=%22M9 20l9-9 4 4-9 9H9z%22 fill=%22%233ecf8e%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/app.css?v=20">
+<link rel="stylesheet" href="css/app.css?v=25">
 </head>
 <body>
+<div class="hud" aria-hidden="true">
+  <div class="hud-grid"></div>
+  <div class="hud-scan"></div>
+  <div class="hud-ruler hud-ruler-l"></div>
+  <div class="hud-ruler hud-ruler-b"></div>
+  <i class="hud-corner tl"></i><i class="hud-corner tr"></i><i class="hud-corner br"></i><i class="hud-corner bl"></i>
+  <div class="hud-vignette"></div>
+</div>
 <div id="app">
   <header class="topbar">
     <button id="btnNew" class="icon-btn" title="صورة جديدة">＋</button>
-    <div class="title">ممحاة النص <span class="ver">v24</span><span id="fileName" class="fname"></span></div>
+    <div class="title">ممحاة النص <span class="ver">v25</span><span id="fileName" class="fname"></span><span id="telemetry" class="telemetry">مفيش صورة</span></div>
     <button id="btnOrig" class="icon-btn" title="شوف الأصل" disabled>👁</button>
     <button id="btnExport" class="primary-btn" disabled>تصدير</button>
   </header>
@@ -93,6 +101,6 @@ window.addEventListener('error', function (e) {
   document.body.appendChild(d);
 });
 </script>
-<script src="js/app.v24.js?v=24"></script>
+<script src="js/app.v25.js?v=25"></script>
 </body>
 </html>
