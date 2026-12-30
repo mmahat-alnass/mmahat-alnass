@@ -1442,6 +1442,12 @@ ${xrefPos}
     if (!t) return false;
     const minPx = minImageSize();
     if (t.size >= minPx) return false;
+    if (t.boundRect) {
+      if (warn && screenPx(t.size) < MIN_SCREEN_PX - 1) {
+        toast(`\u0627\u0644\u0646\u0635 \u0635\u063A\u064A\u0631 \u0639\u0634\u0627\u0646 \u064A\u062F\u062E\u0644 \u0641\u064A \u0627\u0644\u0645\u0633\u0627\u062D\u0629 (${Math.round(screenPx(t.size))} \u0628\u0643\u0633\u0644) \u2014 \u0643\u0628\u0651\u0631 \u0627\u0644\u0645\u0633\u0627\u062D\u0629 \u0623\u0648 \u0642\u0635\u0651\u0631 \u0627\u0644\u0646\u0635`);
+      }
+      return false;
+    }
     t.size = minPx;
     if (warn) toast(`\u0643\u0628\u0651\u0631\u062A \u0627\u0644\u062E\u0637 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627: ${Math.round(screenPx(t.size))} \u0628\u0643\u0633\u0644 \u0639\u0644\u0649 \u0627\u0644\u0634\u0627\u0634\u0629`);
     return true;
@@ -2005,11 +2011,13 @@ ${xrefPos}
       outline = Math.max(0, Math.min(4, outline + diff * 0.9));
     }
     if (rect) {
-      for (let k = 0; k < 5; k++) {
+      const floorPx = Math.max(6, Math.round(toImgPx(8)));
+      for (let k = 0; k < 8; k++) {
         const m3 = measureTextInk(__spreadProps(__spreadValues({}, t), { size, outline }));
         if (!m3) break;
         if (m3.renderW <= rect.w) break;
-        size = Math.max(6, Math.floor(size * (rect.w / m3.renderW)));
+        if (size <= floorPx) break;
+        size = Math.max(floorPx, Math.floor(size * (rect.w / m3.renderW)));
       }
       t.align = "right";
       t.x = rect.x + rect.w;
@@ -2452,7 +2460,7 @@ ${xrefPos}
     $("#txtInput").oninput = (e) => {
       if (!S.sel) return;
       S.sel.text = e.target.value;
-      if (S.matchStyle && S.lastErased && !S.sel.fitted && S.sel.text.trim()) {
+      if (S.matchStyle && S.lastErased && !S.sel.userSized && S.sel.text.trim()) {
         try {
           fitTextToLine(S.sel, S.lastErased);
           S.sel.fitted = true;
@@ -2476,7 +2484,10 @@ ${xrefPos}
       const px = Math.max(1, Math.round(toImgPx(shown)));
       S.style.size = px;
       $("#fontSizeVal").textContent = shown;
-      if (S.sel) S.sel.size = px;
+      if (S.sel) {
+        S.sel.size = px;
+        S.sel.userSized = true;
+      }
       render();
     };
     $("#boldChk").onchange = (e) => {
